@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com; style-src 'unsafe-inline' https://accounts.google.com; img-src data:; frame-src https://accounts.google.com; connect-src https://mempool.space https://api.coingecko.com http://127.0.0.1:8765 https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com;">
-<title>Familienfinanzen V17.4</title>
+<title>Familienfinanzen V17.5</title>
 <style>
 :root{--nav1:#1b4a7a;--nav2:#143a62;--acc:#1f6fc5;--hov:#e6f0fb;--hovb:#9ec3ea;--ink:#1a1f26;--muted:#6b7684;--line:#e1e6ec;--gray:#f2f4f7;--danger:#c0392b;--bg:#dde3ea;--page:#f6f7f9;--bb:#d3dbe4;--field-h:32px;--btn-h:34px;
  --card:#fff;--pri:var(--acc);--neg:var(--ink);--pos:var(--ink);--r:12px}
@@ -164,7 +164,7 @@ tr.sum td{border-top:2px solid var(--ink);font-weight:700}tr.click{cursor:pointe
 </div><div id="toast" role="status"></div>
 <script>
 'use strict';
-const VERSION='V17.4',KEY='am13_data';
+const VERSION='V17.5',KEY='am13_data';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
@@ -457,19 +457,20 @@ function parseBitvavo(text){
 function cryptoCalc(list=db.crypto){
  const R={btcB:0,eur:0,qty:0,cost:0,realized:0,eurIn:0,netFee:0,ign:0,unk:0,warn:[]};
  const n=x=>{const v=parseFloat(String(x??'').replace(',','.'));return Number.isFinite(v)?v:0};
+ const out=q=>{if(q>0&&R.qty>1e-12)R.unk=Math.max(0,R.unk-R.unk*Math.min(1,q/R.qty))};
  const rows=(list||[]).filter(r=>r.Status==='Completed').sort((a,b)=>(a.Date+' '+a.Time).localeCompare(b.Date+' '+b.Time));
  for(const r of rows){
   const c=r.Currency,ty=r.Type,a=n(r.Amount),fee=n(r['Fee amount']),fc=r['Fee currency'],rp=n(r['Received / Paid Amount']),hasRp=r['Received / Paid Amount']!=='',rc=r['Received / Paid Currency']||r['Quote Currency']||'',bf=fc==='BTC'?fee:0;
   if(ty==='deposit'){if(c==='EUR'){R.eur+=a;R.eurIn+=a}else if(c==='BTC'){R.btcB+=a-bf;R.qty+=a-bf;R.unk+=a-bf}else R.ign++}
-  else if(ty==='withdrawal'){if(c==='EUR')R.eur+=a;else if(c==='BTC'){R.btcB+=a;if(bf){R.netFee+=bf;R.qty-=bf}}else R.ign++}
+  else if(ty==='withdrawal'){if(c==='EUR')R.eur+=a;else if(c==='BTC'){R.btcB+=a;if(bf){R.netFee+=bf;out(bf);R.qty-=bf}}else R.ign++}
   else if(ty==='buy'||ty==='sell'){
    if(c!=='BTC'&&rc==='EUR'&&hasRp){R.eur+=rp;continue}
    if(c!=='BTC'||(rc&&rc!=='EUR')){R.ign++;continue}
    let fl;if(hasRp)fl=rp;else{const g=Math.abs(a)*n(r['Quote Price']),f=fc==='EUR'?fee:0;fl=ty==='buy'?-(g+f):g-f}
    if(ty==='buy'){const q=a-bf;R.btcB+=q;R.qty+=q;R.cost+=-fl;R.eur+=fl}
-   else{const q=-a,avg=R.qty>0?R.cost/R.qty:0;R.cost-=avg*q;R.qty-=q;R.btcB-=q;R.eur+=fl;R.realized+=fl-avg*q}}
+   else{const q=-a,avg=R.qty>0?R.cost/R.qty:0;R.cost-=avg*q;out(q);R.qty-=q;R.btcB-=q;R.eur+=fl;R.realized+=fl-avg*q}}
   else if(ty==='convert'){const d=c==='BTC'?a:(rc==='BTC'&&hasRp?rp:0);if(!d){R.ign++;continue}
-   const q=d-bf;R.btcB+=q;if(q>0){R.qty+=q;R.unk+=q}else{const avg=R.qty>0?R.cost/R.qty:0;R.cost+=avg*q;R.qty+=q}}
+   const q=d-bf;R.btcB+=q;if(q>0){R.qty+=q;R.unk+=q}else{const avg=R.qty>0?R.cost/R.qty:0;R.cost+=avg*q;out(-q);R.qty+=q}}
   else if(ty==='rebate'||ty==='campaign_new_user_incentive'){if(c==='EUR')R.eur+=a;else if(c==='BTC'){R.btcB+=a;R.qty+=a;R.unk+=a}else R.ign++}
   else R.ign++;}
  R.btcB=Math.round(R.btcB*1e8)/1e8;
