@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com; style-src 'unsafe-inline' https://accounts.google.com; img-src data:; frame-src https://accounts.google.com; connect-src https://mempool.space https://api.coingecko.com http://127.0.0.1:8765 https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com;">
-<title>Familienfinanzen V17.1</title>
+<title>Familienfinanzen V17.2</title>
 <style>
 :root{--nav1:#1b4a7a;--nav2:#143a62;--acc:#1f6fc5;--hov:#e6f0fb;--hovb:#9ec3ea;--ink:#1a1f26;--muted:#6b7684;--line:#e1e6ec;--gray:#f2f4f7;--danger:#c0392b;--bg:#dde3ea;--page:#f6f7f9;--bb:#d3dbe4;--field-h:32px;--btn-h:34px;
  --card:#fff;--pri:var(--acc);--neg:var(--ink);--pos:var(--ink);--r:12px}
@@ -149,7 +149,7 @@ tr.sum td{border-top:2px solid var(--ink);font-weight:700}tr.click{cursor:pointe
 .kv.sum{border-top:2px solid var(--ink);border-bottom:0;margin-top:2px;font-weight:700}
 @media(max-width:650px){.top{flex-wrap:wrap;row-gap:8px}.pswitch{order:5;flex-basis:100%;margin-left:0}.pswitch button{flex:1}.pswitch~.saved{margin-left:auto}}
 @media(max-width:650px){.shell{padding:6px;gap:6px}.menu-side{width:64px;padding:14px 8px;align-items:center}.side-head{flex-direction:column;padding:6px 0 18px;gap:14px}#navT{display:none}#nav button{width:44px;justify-content:center;padding:0}.navtxt,.ver{display:none}}
-.viewer #app [data-act=hEdit],.viewer #app [data-act=hNew],.viewer #app [data-act=sub],.viewer #bkdue,#gdb[hidden],#gdb2[hidden],.viewer:not(.vl) #pswitch{display:none!important}
+.viewer #app [data-act=hEdit],.viewer #app [data-act=hNew],.viewer #app [data-act=sub],.viewer #app .sub:not(:has([data-act]:not([data-act=sub]))),.viewer #bkdue,#gdb[hidden],#gdb2[hidden],.viewer:not(.vl) #pswitch{display:none!important}
 </style></head><body>
 <div class="shell" id="shell">
 <aside class="menu-side"><div class="side-head"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="logo-text navtxt">FAMILIENFINANZEN</span><button id="navT" type="button" data-act="navT" title="Menü ein-/ausklappen" aria-label="Menü ein-/ausklappen"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg></button></div>
@@ -158,7 +158,7 @@ tr.sum td{border-top:2px solid var(--ink);font-weight:700}tr.click{cursor:pointe
 </div><div id="toast" role="status"></div>
 <script>
 'use strict';
-const VERSION='V17.1',KEY='am13_data';
+const VERSION='V17.2',KEY='am13_data';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
@@ -199,7 +199,7 @@ const RULESET=[
 const DEF_RULES=RULESET.flatMap(([cat,...n])=>n.map(needle=>({needle,cat})));
 function defaults(){return{v:2,rev:0,settings:{start:'2026-06-01',hibiscusUrl:'http://127.0.0.1:8765/umsaetze.json',hibiscusMap:{'1':'noris','2':'noris_spar'},btcAddress:'',btcAddress2:'',persons:{p1:'Person 1',p2:'Person 2'}},
  accounts:{noris:{name:'Norisbank Giro',opening:0,bank:null},noris_spar:{name:'Norisbank Zinskonto',opening:0,bank:null},paypal:{name:'PayPal',info:true}},
- tx:[],cats:DEF_CATS.map(c=>({...c})),rules:DEF_RULES.map(r=>({...r})),loans:[],crypto:[],lastImport:[],catsV:135,house:houseDefaults(),immo:{objs:[]}}}
+ tx:[],cats:DEF_CATS.map(c=>({...c})),rules:DEF_RULES.map(r=>({...r})),loans:[],crypto:[],crypto2:[],lastImport:[],catsV:135,house:houseDefaults(),immo:{objs:[]}}}
 const GD_CID_DEFAULT='78541663160-87fl9b9r4cqhovlr0nv99lhcs8kq77k6.apps.googleusercontent.com';
 const VIEWER=/[?&]handy(=|&|$)/.test(location.search);
 if(VIEWER)document.body.classList.add('viewer');
@@ -280,7 +280,7 @@ function gdLoginView(){const c=gdCache();
  return`<h2>Familienfinanzen</h2><div class="card"><h3 style="margin-top:0">Anmelden</h3>${gdCid()?'':'<div class="row"><div><label>Google-Client-ID</label><input id="gdCid"></div></div>'}<div class="row"><div class="fix"><button class="btn primary" data-act="gdView">Mit Google laden</button></div>${c?`<div class="fix"><button class="btn" data-act="gdViewCache">Letzten Stand öffnen · ${gdDt(c.saved)}</button></div>`:''}</div><div class="msg" id="gdMsg">${GD.err?'<span class="neg">'+esc(GD.err)+'</span>':''}</div></div>`}
 function mTx(){const L=db.tx.filter(t=>t.acc!=='paypal'&&t.amt&&inView(t.acc)).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)).slice(0,100);
  return`<h2>Buchungen</h2><div class="tw cards"><table><colgroup><col style="width:110px"><col><col style="width:200px"><col style="width:130px"></colgroup><thead><tr><th>Datum</th><th>Text</th><th>Kategorie</th><th class="r">Betrag</th></tr></thead><tbody>${L.map(t=>`<tr><td data-l="Datum">${deDate(t.date)}</td><td data-l="Text">${esc(merchant(t))}</td><td data-l="Kategorie">${esc(t.cat||'–')}</td><td data-l="Betrag" class="r">${cur(t.amt)}</td></tr>`).join('')||'<tr><td colspan="4">Keine Buchungen.</td></tr>'}</tbody></table></div>`}
-function gdViewerSetup(){TABS.splice(0,TABS.length,...TABS.filter(([k])=>['dashboard','house','immo','transactions'].includes(k)));
+function gdViewerSetup(){TABS.splice(0,TABS.length,...TABS.filter(([k])=>['dashboard','house','immo','transactions','savings'].includes(k)));
  VIEWS.house=()=>'<h2>Haus</h2>'+hOverview();
  VIEWS.immo=()=>{const L=imObjs();if(!L.length)return'<h2>Immobilien</h2>';const o=imCur();IMO=o.id;return`<h2>Immobilien</h2>${imObjTabs(L,o)}${imOverview(o)}`};
  VIEWS.transactions=mTx;for(const k of Object.keys(VIEWS)){const f=VIEWS[k];VIEWS[k]=()=>GD.loaded?f():gdLoginView()}}
@@ -422,10 +422,10 @@ function parseBitvavo(text){
  const rows=csvParse(text.replace(/^\uFEFF/,''),',');const h=(rows.shift()||[]).map(x=>x.trim());
  for(const k of ['Type','Currency','Amount','Transaction ID','Date','Status'])if(!h.includes(k))throw Error('Bitvavo-CSV: Spalte fehlt: '+k);
  return rows.map((r,i)=>{if(r.length!==h.length)throw Error('Abweichende Spaltenzahl in Zeile '+(i+2));const o=rowObj(r,h);if(!o['Transaction ID']||!validDate(o.Date))throw Error('Ungültige Zeile '+(i+2));const x={};for(const c of BITV_COLS)x[c]=String(o[c]??'').trim();return x})}
-function cryptoCalc(){
+function cryptoCalc(list=db.crypto){
  const R={btcB:0,eur:0,qty:0,cost:0,realized:0,eurIn:0,netFee:0,ign:0,unk:0,warn:[]};
  const n=x=>{const v=parseFloat(String(x??'').replace(',','.'));return Number.isFinite(v)?v:0};
- const rows=db.crypto.filter(r=>r.Status==='Completed').sort((a,b)=>(a.Date+' '+a.Time).localeCompare(b.Date+' '+b.Time));
+ const rows=(list||[]).filter(r=>r.Status==='Completed').sort((a,b)=>(a.Date+' '+a.Time).localeCompare(b.Date+' '+b.Time));
  for(const r of rows){
   const c=r.Currency,ty=r.Type,a=n(r.Amount),fee=n(r['Fee amount']),fc=r['Fee currency'],rp=n(r['Received / Paid Amount']),hasRp=r['Received / Paid Amount']!=='',rc=r['Received / Paid Currency']||r['Quote Currency']||'',bf=fc==='BTC'?fee:0;
   if(ty==='deposit'){if(c==='EUR'){R.eur+=a;R.eurIn+=a}else if(c==='BTC'){R.btcB+=a-bf;R.qty+=a-bf;R.unk+=a-bf}else R.ign++}
@@ -624,24 +624,25 @@ const inView=k=>PV==='family'||ownerOf(k)===PV||ownerOf(k)==='joint';
 const txAccs=()=>Object.entries(db.accounts).filter(([,a])=>!a.info&&!a.manual);
 const accBal=k=>{const a=db.accounts[k];return a.manual?(a.bank?.cents||0):bal(k)};
 function btcOf(p,C){if(p==='p1'){const total=C.btcB+(W.sats||0)/1e8;return{btc:total,val:W.rate&&(W.sats!==null||!db.settings.btcAddress)?total*W.rate:null,has:!!(db.crypto.length||db.settings.btcAddress)}}
- const a=db.settings.btcAddress2,btc=W.sats2==null?null:W.sats2/1e8;return{btc,val:!a?0:(W.rate&&btc!=null?btc*W.rate:null),has:!!a}}
-function wealth(C){C=C||cryptoCalc();const accs=Object.entries(db.accounts).filter(([,a])=>!a.info),HE=houseEntries(),HC=houseCalc(null,HE);
+ const a=db.settings.btcAddress2,has=!!((db.crypto2||[]).length||a);if(!has)return{btc:null,val:0,has:false};const total=C.btcB+(W.sats2||0)/1e8;
+ return{btc:W.sats2==null&&!(db.crypto2||[]).length?null:total,val:W.rate&&(W.sats2!==null||!a)?total*W.rate:null,has}}
+function wealth(C){C=C||cryptoCalc();const C2=cryptoCalc(db.crypto2);const accs=Object.entries(db.accounts).filter(([,a])=>!a.info),HE=houseEntries(),HC=houseCalc(null,HE);
  const vw=db.house.value?.cents??null,hn=vw==null?null:vw-HC.restSum,hasH=HE.length>0||db.house.banks.length>0||vw!=null;
  const per=p=>{const own=accs.filter(([k])=>ownerOf(k)===p||ownerOf(k)==='joint').map(([k,a])=>({k,name:a.name,joint:ownerOf(k)==='joint',cents:accBal(k)*(ownerOf(k)==='joint'?0.5:1)}));
-  const konten=own.reduce((x,a)=>x+a.cents,0),b=btcOf(p,C),eur=p==='p1'?C.eur:0,half=hn==null?null:hn/2,saldo=hasH?HC.saldo[p==='p1'?0:1]:0;
+  const konten=own.reduce((x,a)=>x+a.cents,0),b=btcOf(p,p==='p1'?C:C2),eur=p==='p1'?C.eur:C2.eur,half=hn==null?null:hn/2,saldo=hasH?HC.saldo[p==='p1'?0:1]:0;
   const im=imNet(p);return{p,own,konten,b,eur,half,saldo,im,sum:konten/100+(b.val||0)+eur+(half||0)/100+saldo/100+im/100,partial:b.has&&b.val==null}};
- const P1=per('p1'),P2=per('p2'),fam=accs.reduce((x,[k])=>x+accBal(k),0)/100+(P1.b.val||0)+(P2.b.val||0)+P1.eur+(hn||0)/100+imNet()/100;
+ const P1=per('p1'),P2=per('p2'),fam=accs.reduce((x,[k])=>x+accBal(k),0)/100+(P1.b.val||0)+(P2.b.val||0)+P1.eur+P2.eur+(hn||0)/100+imNet()/100;
  return{P1,P2,fam,vw,hn,HC,HE,hasH,partial:P1.partial||P2.partial}}
 const kv=(l,v,cls)=>`<div class="kv${cls?' '+cls:''}"><span>${esc(l)}</span><b>${v}</b></div>`;
 const eurOrDash=v=>v==null?'–':eurf(v);
 function viewFamily(){const C=cryptoCalc(),Wl=wealth(C),{P1,P2,HC,HE}=Wl,n1=pName('p1'),n2=pName('p2'),cm=todayISO().slice(0,7),mon=MONTHS[+cm.slice(5)-1];
  const MC=houseCalc(e=>e.date.startsWith(cm),HE),s2=HC.saldo[1],owes=Math.round(Math.abs(s2))===0?'Haus ausgeglichen':s2>0?`${n1} an ${n2} offen`:`${n2} an ${n1} offen`;
  const bt=(P1.b.val==null&&P1.b.has)||(P2.b.val==null&&P2.b.has)?null:(P1.b.val||0)+(P2.b.val||0);
- const pc=x=>`<div class="card"><h3>${esc(pName(x.p))}</h3>${x.own.map(a=>kv(a.name+(a.joint?' (50 %)':''),cur(Math.round(a.cents)))).join('')||kv('Konten','–')}${x.b.has?kv('Bitcoin',eurOrDash(x.b.val)):''}${x.p==='p1'&&db.crypto.length?kv('Bitvavo EUR',eurf(x.eur)):''}${db.immo.objs.filter(o=>o.owner===x.p).map(o=>kv(o.name+' (netto)',cur(Math.round(imCalc(o).ekObj)))).join('')}</div>`;
+ const pc=x=>`<div class="card"><h3>${esc(pName(x.p))}</h3>${x.own.map(a=>kv(a.name+(a.joint?' (50 %)':''),cur(Math.round(a.cents)))).join('')||kv('Konten','–')}${x.b.has?kv('Bitcoin',eurOrDash(x.b.val)):''}${(x.p==='p1'?db.crypto:db.crypto2||[]).length?kv('Bitvavo EUR',eurf(x.eur)):''}${db.immo.objs.filter(o=>o.owner===x.p).map(o=>kv(o.name+' (netto)',cur(Math.round(imCalc(o).ekObj)))).join('')}</div>`;
  return`<h2>Übersicht</h2>
 <div class="total"><span>Familienvermögen netto</span><b>${eurf(Wl.fam)}${Wl.partial?' *':''}</b>${Wl.partial?'<small>* ohne Bitcoin-Wert (Kurs/Wallet nicht geladen)</small>':''}</div>
 <div class="grid"><div class="stat"><span>${esc(n1)} · Konten</span><b>${cur(Math.round(P1.konten))}</b></div><div class="stat"><span>${esc(n2)} · Konten</span><b>${cur(Math.round(P2.konten))}</b></div><div class="stat"><span>Bitcoin</span><b>${eurOrDash(bt)}</b></div><div class="stat"><span>Haus netto</span><b>${Wl.hn==null?'–':curH(Wl.hn)}</b></div>${imHas()?`<div class="stat"><span>Immobilien netto</span><b>${cur(Math.round(imNet()))}</b></div>`:''}</div>
-<div class="grid2"><div class="card"><h3>Vermögen</h3>${kv('Haus · Verkehrswert',Wl.vw==null?'–':curH(Wl.vw))}${kv('Haus · Restschuld',curH(-HC.restSum))}${imHas()?kv('Immobilien · Wert',cur(Math.round(db.immo.objs.reduce((x,o)=>x+imCalc(o).wert,0))))+kv('Immobilien · Restschuld',cur(-Math.round(db.immo.objs.reduce((x,o)=>x+imCalc(o).rest,0)))):''}${kv('Konten '+n1,cur(Math.round(P1.konten)))}${kv('Konten '+n2,cur(Math.round(P2.konten)))}${kv('Bitcoin '+n1,eurOrDash(P1.b.val))}${P2.b.has?kv('Bitcoin '+n2,eurOrDash(P2.b.val)):''}${db.crypto.length?kv('Bitvavo EUR',eurf(P1.eur)):''}${kv('Vermögen netto',eurf(Wl.fam),'sum')}</div>
+<div class="grid2"><div class="card"><h3>Vermögen</h3>${kv('Haus · Verkehrswert',Wl.vw==null?'–':curH(Wl.vw))}${kv('Haus · Restschuld',curH(-HC.restSum))}${imHas()?kv('Immobilien · Wert',cur(Math.round(db.immo.objs.reduce((x,o)=>x+imCalc(o).wert,0))))+kv('Immobilien · Restschuld',cur(-Math.round(db.immo.objs.reduce((x,o)=>x+imCalc(o).rest,0)))):''}${kv('Konten '+n1,cur(Math.round(P1.konten)))}${kv('Konten '+n2,cur(Math.round(P2.konten)))}${kv('Bitcoin '+n1,eurOrDash(P1.b.val))}${P2.b.has?kv('Bitcoin '+n2,eurOrDash(P2.b.val)):''}${db.crypto.length?kv((db.crypto2||[]).length?'Bitvavo EUR '+n1:'Bitvavo EUR',eurf(P1.eur)):''}${(db.crypto2||[]).length?kv('Bitvavo EUR '+n2,eurf(P2.eur)):''}${kv('Vermögen netto',eurf(Wl.fam),'sum')}</div>
 <div class="card"><h3>Haus · Ausgleich</h3>${kv(owes,curH(Math.abs(s2)))}${kv('Soll je Person · '+mon,curH(MC.soll))}${kv(mon+' geleistet '+n1,curH(MC.g[0]))}${kv(mon+' geleistet '+n2,curH(MC.g[1]))}${kv('Offen Haus (fehlt)',String(HE.filter(e=>e.st==='miss').length))}</div></div>
 <div class="pgrid">${pc(P1)}${pc(P2)}</div>`}
 function viewPersonDash(){const p=PV,C=cryptoCalc(),Wl=wealth(C),x=p==='p1'?Wl.P1:Wl.P2,accK=txAccs().filter(([k])=>inView(k));
@@ -650,7 +651,7 @@ function viewPersonDash(){const p=PV,C=cryptoCalc(),Wl=wealth(C),x=p==='p1'?Wl.P
  const tx=db.tx.filter(t=>inView(t.acc)&&inPeriod(t,P.y,P.m)&&(P.acc==='all'||t.acc===P.acc));
  const inc={},exp={};let I=0,E=0;
  for(const t of tx){const f=flow(t),c=t.cat||'Unkategorisiert';if(f==='income'){I+=t.amt;inc[c]=(inc[c]||0)+t.amt}else if(f==='expense'){E-=t.amt;exp[c]=(exp[c]||0)-t.amt}}
- const st=[...x.own.map(a=>[a.name+(a.joint?' (50 %)':''),cur(Math.round(a.cents))]),...(x.b.has||p==='p1'?[['Bitcoin',eurOrDash(x.b.val)]]:[]),...(p==='p1'&&db.crypto.length?[['Bitvavo EUR',eurf(x.eur)]]:[]),...(Wl.hasH?[['Hausanteil 50 % netto',x.half==null?'–':curH(x.half)],['Haus-Saldo',curH(x.saldo)]]:[]),...(imHas(p)?[['Immobilien netto',cur(Math.round(x.im))]]:[])];
+ const st=[...x.own.map(a=>[a.name+(a.joint?' (50 %)':''),cur(Math.round(a.cents))]),...(x.b.has||p==='p1'?[['Bitcoin',eurOrDash(x.b.val)]]:[]),...((p==='p1'?db.crypto:db.crypto2||[]).length?[['Bitvavo EUR',eurf(x.eur)]]:[]),...(Wl.hasH?[['Hausanteil 50 % netto',x.half==null?'–':curH(x.half)],['Haus-Saldo',curH(x.saldo)]]:[]),...(imHas(p)?[['Immobilien netto',cur(Math.round(x.im))]]:[])];
  return`<h2>Übersicht</h2>
 <div class="total"><span>Vermögen ${esc(pName(p))}</span><b>${eurf(x.sum)}${x.partial?' *':''}</b>${x.partial?'<small>* ohne Bitcoin-Wert (Kurs/Wallet nicht geladen)</small>':''}</div>
 <div class="grid">${st.map(([l,v])=>`<div class="stat"><span>${esc(l)}</span><b>${v}</b></div>`).join('')}</div>
@@ -662,10 +663,22 @@ function manCard(k){const a=db.accounts[k];
 <div class="row"><div><label>Besitzer</label><select data-f="own-${k}">${opts([['p1',pName('p1')],['p2',pName('p2')],['joint','Gemeinsam']],ownerOf(k))}</select></div><div><label>Name</label><input data-f="name-${k}" value="${esc(a.name)}"></div><div><label>Kontostand (€)</label><input data-f="bank-${k}" value="${a.bank?fmtIn(a.bank.cents):''}"></div><div><label>Stand vom</label><input type="date" data-f="bdate-${k}" value="${esc(a.bank?.date||'')}"></div><div class="fix"><button class="btn primary" data-act="saveMan" data-k="${k}">Speichern</button></div><div class="fix"><button class="btn danger" data-act="delMan" data-k="${k}">Löschen</button></div></div></div>`}
 function newAccCard(){return`<div class="card"><h3 style="margin-top:0">Konto anlegen</h3><div class="row"><div><label>Name</label><input id="maName"></div><div><label>Besitzer</label><select id="maOwn">${opts([['p1',pName('p1')],['p2',pName('p2')],['joint','Gemeinsam']],PV==='family'?'p2':PV)}</select></div><div><label>Kontostand (€)</label><input id="maBal" inputmode="decimal"></div><div><label>Stand vom</label><input type="date" id="maDate" value="${todayISO()}"></div><div class="fix"><button class="btn primary" data-act="addMan">Anlegen</button></div></div></div>`}
 function walletCard(n,title){const a=n===2?db.settings.btcAddress2:db.settings.btcAddress;
+ if(VIEWER)return`<div class="card"><h3 style="margin-top:0">${esc(title)}</h3>${a?`<div class="kv" style="display:block"><span>BTC-Adresse</span><div style="word-break:break-all;margin-top:4px">${esc(a)}</div></div>`:kv('BTC-Adresse','–')}${kv('Kurs',W.rate?eurf(W.rate):'–')}${kv('Abruf',esc(W.status))}</div>`;
  return`<div class="card"><h3 style="margin-top:0">${esc(title)}</h3><div class="row"><div style="flex:3 1 260px"><label>BTC-Adresse (bc1q… / bc1p…)</label><input id="${n===2?'btcAddr2':'btcAddr'}" value="${esc(a)}" autocomplete="off" spellcheck="false"></div><div class="fix"><button class="btn primary" data-act="${n===2?'btcSave2':'btcSave'}">Speichern</button></div><div class="fix"><button class="btn" data-act="btcRefresh">Aktualisieren</button></div></div><p class="muted">${esc(W.status)} · Kurs: ${W.rate?eurf(W.rate):'–'}</p></div>`}
+function savingsBtc(p,tabs){const L=p==='p1'?db.crypto:db.crypto2||[],sats=p==='p1'?W.sats:W.sats2;
+ const C=cryptoCalc(L),wallet=sats==null?null:sats/1e8,total=C.btcB+(wallet||0),val=W.rate?total*W.rate:null;
+ const gv=val!=null&&C.avg!=null?total*(W.rate-C.avg):null,gp=gv!=null&&C.avg>0&&total>0?gv/(total*C.avg)*100:null;
+ const det=[['BTC bei Bitvavo',btcf(C.btcB)],['BTC Wallet',wallet==null?'nicht abgerufen':btcf(wallet)],['EUR bei Bitvavo',eurf(C.eur)],['EUR eingezahlt',eurf(C.eurIn)],['Restkosten (investiert)',eurf(C.cost)],['Realisierter G/V',eurf(C.realized)],['Netzwerkgebühren',btcf(C.netFee)],['BTC ohne Kostenbeleg',btcf(C.unk)]];
+ const hist=L.slice().sort((a,b)=>(b.Date+' '+b.Time).localeCompare(a.Date+' '+a.Time)).slice(0,200);
+ return`<h2>Sparen</h2>${tabs}${C.warn.length?`<div class="note">${C.warn.map(esc).join('<br>')}</div>`:''}
+<div class="grid"><div class="stat"><span>Depotwert</span><b>${val==null?'–':eurf(val)}</b></div><div class="stat"><span>Unrealisierter G/V ${gp!=null?`<small>${pct(gp)}</small>`:''}</span><b class="${gv<0?'neg':''}">${gv==null?'–':eurf(gv)}</b></div><div class="stat"><span>Ø Einkaufspreis</span><b>${C.avg==null?'–':eurf(C.avg)}</b></div><div class="stat"><span>BTC gesamt${wallet==null?' *':''}</span><b>${btcf(total)}</b></div></div>
+${wallet==null&&db.settings.btcAddress?'':''}<details class="card"><summary><b>Weitere Bitcoin-Daten</b></summary><div class="grid" style="margin-top:12px">${det.map(([l,v])=>`<div class="stat"><span>${l}</span><b style="font-size:15px">${esc(v)}</b></div>`).join('')}</div></details>
+${walletCard(p==='p1'?1:2,'Wallet & Kurs')}
+${VIEWER?'':`<div class="card"><h3 style="margin-top:0">Bitvavo-CSV</h3><div class="row"><div class="fix"><label class="btn" style="margin:0"><input type="file" id="bitvFile" accept=".csv" hidden>Datei wählen</label><span class="fname">Keine Datei</span></div><div class="fix"><button class="btn primary" data-act="bitvImport">CSV importieren</button></div></div><div class="msg" id="bitvMsg"></div></div>`}
+<div class="tw cards"><table><thead><tr><th>Datum</th><th>Vorgang</th><th>Coin</th><th class="r">Menge</th><th class="r">EUR</th></tr></thead><tbody>${hist.map(r=>`<tr><td data-l="Datum">${esc(r.Date)}</td><td data-l="Vorgang">${esc(r.Type)}</td><td data-l="Coin">${esc(r.Currency)}</td><td class="r" data-l="Menge">${esc(r.Amount)}</td><td class="r" data-l="EUR">${esc(r['Received / Paid Currency']==='EUR'?r['Received / Paid Amount']:'')}</td></tr>`).join('')||'<tr><td colspan="5">Noch keine Bitvavo-Daten.</td></tr>'}</tbody></table></div>`}
 function savingsP2(tabs){const b=btcOf('p2',cryptoCalc());
  return`<h2>Sparen</h2>${tabs}<div class="grid"><div class="stat"><span>Depotwert</span><b>${b.has?eurOrDash(b.val):'–'}</b></div><div class="stat"><span>BTC gesamt</span><b>${b.btc==null?'–':btcf(b.btc)}</b></div></div>${walletCard(2,'Wallet & Kurs')}`}
-function savingsFamily(tabs){const C=cryptoCalc(),a=btcOf('p1',C),b=btcOf('p2',C),n1=pName('p1'),n2=pName('p2'),sum=a.val==null||(b.val==null&&b.has)?null:a.val+(b.val||0);
+function savingsFamily(tabs){const C=cryptoCalc(),a=btcOf('p1',C),b=btcOf('p2',cryptoCalc(db.crypto2)),n1=pName('p1'),n2=pName('p2'),sum=a.val==null||(b.val==null&&b.has)?null:a.val+(b.val||0);
  return`<h2>Sparen</h2>${tabs}<div class="grid"><div class="stat"><span>Bitcoin ${esc(n1)}</span><b>${eurOrDash(a.val)}</b></div><div class="stat"><span>Bitcoin ${esc(n2)}</span><b>${b.has?eurOrDash(b.val):'–'}</b></div><div class="stat"><span>Bitcoin gesamt</span><b>${eurOrDash(sum)}</b></div><div class="stat"><span>BTC gesamt</span><b>${btcf(a.btc+(b.btc||0))}</b></div></div>${walletCard(1,'Wallet & Kurs · '+n1)}${walletCard(2,'Wallet & Kurs · '+n2)}`}
 const IM_AREAS=[['kauf','Zahlungen'],['darlehen','Darlehen'],['laufend','Laufende Kosten'],['miete','Mieteinnahmen']],IM_AL=Object.fromEntries(IM_AREAS);
 const ISUB=[['overview','Übersicht'],['objekt','Objekt & Kauf'],['darlehen','Darlehen'],['laufend','Laufende Kosten'],['miete','Mieteinnahmen'],['prognose','Prognose'],['fix','Fixbuchungen'],['bank','Bankbuchungen zuordnen']];
@@ -860,21 +873,12 @@ function viewAccounts(){
 function viewSavings(){
  const zk=!!db.accounts.noris_spar&&inView('noris_spar');if(!zk)SUB.savings='bitcoin';
  const tabs=`<div class="sub"><button data-act="sub" data-v="bitcoin" class="${SUB.savings==='bitcoin'?'on':''}">Bitcoin</button>${zk?`<button data-act="sub" data-v="zins" class="${SUB.savings==='zins'?'on':''}">Zinskonto</button>`:''}</div>`;
- if(SUB.savings==='bitcoin'&&PV==='p2')return savingsP2(tabs);if(SUB.savings==='bitcoin'&&PV==='family')return savingsFamily(tabs);
+ if(SUB.savings==='bitcoin'&&PV==='p2')return savingsBtc('p2',tabs);if(SUB.savings==='bitcoin'&&PV==='family')return savingsFamily(tabs);
  if(SUB.savings==='zins'){
   const tx=db.tx.filter(t=>t.acc==='noris_spar').sort((a,b)=>b.date.localeCompare(a.date)),isI=t=>t.amt>0&&/ZINS|HABEN/.test(norm(t.name+' '+t.desc));
   const dep=tx.filter(t=>!isI(t)).reduce((s,t)=>s+t.amt,0),ints=tx.filter(isI).reduce((s,t)=>s+t.amt,0);
   return`<h2>Sparen</h2>${tabs}<div class="grid"><div class="stat"><span>Einzahlungen (netto)</span><b>${cur(dep)}</b></div><div class="stat"><span>Zinsen</span><b>${cur(ints)}</b></div><div class="stat"><span>Stand</span><b>${cur(bal('noris_spar'))}</b></div></div><div class="tw cards"><table><thead><tr><th>Datum</th><th>Beschreibung</th><th class="r">Betrag</th></tr></thead><tbody>${tx.map(t=>`<tr><td data-l="Datum">${deDate(t.date)}</td><td data-l="Beschreibung"><strong>${esc(t.name)}</strong><br><span class="muted">${esc(t.desc)}</span></td><td class="r ${t.amt<0?'neg':'pos'}" data-l="Betrag">${cur(t.amt)}</td></tr>`).join('')||'<tr><td colspan="3">Keine Buchungen.</td></tr>'}</tbody></table></div>`}
- const C=cryptoCalc(),wallet=W.sats==null?null:W.sats/1e8,total=C.btcB+(wallet||0),val=W.rate?total*W.rate:null;
- const gv=val!=null&&C.avg!=null?total*(W.rate-C.avg):null,gp=gv!=null&&C.avg>0&&total>0?gv/(total*C.avg)*100:null;
- const det=[['BTC bei Bitvavo',btcf(C.btcB)],['BTC Wallet',wallet==null?'nicht abgerufen':btcf(wallet)],['EUR bei Bitvavo',eurf(C.eur)],['EUR eingezahlt',eurf(C.eurIn)],['Restkosten (investiert)',eurf(C.cost)],['Realisierter G/V',eurf(C.realized)],['Netzwerkgebühren',btcf(C.netFee)],['BTC ohne Kostenbeleg',btcf(C.unk)]];
- const hist=db.crypto.slice().sort((a,b)=>(b.Date+' '+b.Time).localeCompare(a.Date+' '+a.Time)).slice(0,200);
- return`<h2>Sparen</h2>${tabs}${C.warn.length?`<div class="note">${C.warn.map(esc).join('<br>')}</div>`:''}
-<div class="grid"><div class="stat"><span>Depotwert</span><b>${val==null?'–':eurf(val)}</b></div><div class="stat"><span>Unrealisierter G/V ${gp!=null?`<small>${pct(gp)}</small>`:''}</span><b class="${gv<0?'neg':''}">${gv==null?'–':eurf(gv)}</b></div><div class="stat"><span>Ø Einkaufspreis</span><b>${C.avg==null?'–':eurf(C.avg)}</b></div><div class="stat"><span>BTC gesamt${wallet==null?' *':''}</span><b>${btcf(total)}</b></div></div>
-${wallet==null&&db.settings.btcAddress?'':''}<details class="card"><summary><b>Weitere Bitcoin-Daten</b></summary><div class="grid" style="margin-top:12px">${det.map(([l,v])=>`<div class="stat"><span>${l}</span><b style="font-size:15px">${esc(v)}</b></div>`).join('')}</div></details>
-<div class="card"><h3 style="margin-top:0">Wallet &amp; Kurs</h3><div class="row"><div style="flex:3 1 260px"><label>BTC-Adresse (bc1q… / bc1p…)</label><input id="btcAddr" value="${esc(db.settings.btcAddress)}" autocomplete="off" spellcheck="false"></div><div class="fix"><button class="btn primary" data-act="btcSave">Speichern</button></div><div class="fix"><button class="btn" data-act="btcRefresh">Aktualisieren</button></div></div><p class="muted">${esc(W.status)} · Kurs: ${W.rate?eurf(W.rate):'–'}</p></div>
-<div class="card"><h3 style="margin-top:0">Bitvavo-CSV</h3><div class="row"><div class="fix"><label class="btn" style="margin:0"><input type="file" id="bitvFile" accept=".csv" hidden>Datei wählen</label><span class="fname">Keine Datei</span></div><div class="fix"><button class="btn primary" data-act="bitvImport">CSV importieren</button></div></div><div class="msg" id="bitvMsg"></div></div>
-<div class="tw cards"><table><thead><tr><th>Datum</th><th>Vorgang</th><th>Coin</th><th class="r">Menge</th><th class="r">EUR</th></tr></thead><tbody>${hist.map(r=>`<tr><td data-l="Datum">${esc(r.Date)}</td><td data-l="Vorgang">${esc(r.Type)}</td><td data-l="Coin">${esc(r.Currency)}</td><td class="r" data-l="Menge">${esc(r.Amount)}</td><td class="r" data-l="EUR">${esc(r['Received / Paid Currency']==='EUR'?r['Received / Paid Amount']:'')}</td></tr>`).join('')||'<tr><td colspan="5">Noch keine Bitvavo-Daten.</td></tr>'}</tbody></table></div>`}
+ return savingsBtc('p1',tabs)}
 function viewLoans(){
  const rest=l=>l.opening-db.tx.filter(t=>t.loan===l.id&&t.date>=l.date&&t.amt<0).reduce((s,t)=>s-t.amt,0);
  const q=norm(window._lq||''),cand=q?db.tx.filter(t=>t.acc!=='paypal'&&inView(t.acc)&&t.amt<0&&norm(t.name+' '+t.desc).includes(q)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60):[];
@@ -1027,10 +1031,10 @@ const ACT={
   try{let all=[];for(const x of f){const p=parseBankCsv(await x.text());all=all.concat(p.list)}commit(all,'PayPal-CSV',$('csvMsg'))}
   catch(e){msg('csvMsg','<span class="neg">Import abgebrochen: '+esc(e.message)+'</span>')}},
  bitvImport:async()=>{const f=$('bitvFile').files[0];if(!f)return msg('bitvMsg','Bitte CSV wählen.');
-  try{const rows=parseBitvavo(await f.text()),m=new Map(db.crypto.map(r=>[r['Transaction ID'],r]));let add=0,upd=0;
+  try{const key=PV==='p2'?'crypto2':'crypto';if(!Array.isArray(db[key]))db[key]=[];const rows=parseBitvavo(await f.text()),m=new Map(db[key].map(r=>[r['Transaction ID'],r]));let add=0,upd=0;
    for(const r of rows){const o=m.get(r['Transaction ID']);if(!o)add++;else if(JSON.stringify(o)!==JSON.stringify(r))upd++;m.set(r['Transaction ID'],r)}
    if(upd&&!confirm(upd+' bestehende Transaktionen werden aktualisiert. Fortfahren?'))return;
-   db.crypto=[...m.values()];persist();render();msg('bitvMsg',`${add} neu · ${upd} aktualisiert · ${db.crypto.length} gesamt`)}
+   db[key]=[...m.values()];persist();render();msg('bitvMsg',`${add} neu · ${upd} aktualisiert · ${db[key].length} gesamt`)}
   catch(e){msg('bitvMsg','<span class="neg">Import fehlgeschlagen: '+esc(e.message)+'</span>')}},
  btcSave:()=>{const a=$('btcAddr').value.trim();if(a&&!validBtc(a))return alert('Ungültige SegWit-Adresse (bc1q… / bc1p…, Prüfsumme falsch).');db.settings.btcAddress=a;W.sats=null;persist();refreshBtc()},
  btcRefresh:()=>refreshBtc(),
