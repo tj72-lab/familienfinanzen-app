@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com; style-src 'unsafe-inline' https://accounts.google.com; img-src data:; frame-src https://accounts.google.com; connect-src https://mempool.space https://api.coingecko.com http://127.0.0.1:8765 https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com;">
-<title>Familienfinanzen V17</title>
+<title>Familienfinanzen V17.1</title>
 <style>
 :root{--nav1:#1b4a7a;--nav2:#143a62;--acc:#1f6fc5;--hov:#e6f0fb;--hovb:#9ec3ea;--ink:#1a1f26;--muted:#6b7684;--line:#e1e6ec;--gray:#f2f4f7;--danger:#c0392b;--bg:#dde3ea;--page:#f6f7f9;--bb:#d3dbe4;--field-h:32px;--btn-h:34px;
  --card:#fff;--pri:var(--acc);--neg:var(--ink);--pos:var(--ink);--r:12px}
@@ -149,16 +149,16 @@ tr.sum td{border-top:2px solid var(--ink);font-weight:700}tr.click{cursor:pointe
 .kv.sum{border-top:2px solid var(--ink);border-bottom:0;margin-top:2px;font-weight:700}
 @media(max-width:650px){.top{flex-wrap:wrap;row-gap:8px}.pswitch{order:5;flex-basis:100%;margin-left:0}.pswitch button{flex:1}.pswitch~.saved{margin-left:auto}}
 @media(max-width:650px){.shell{padding:6px;gap:6px}.menu-side{width:64px;padding:14px 8px;align-items:center}.side-head{flex-direction:column;padding:6px 0 18px;gap:14px}#navT{display:none}#nav button{width:44px;justify-content:center;padding:0}.navtxt,.ver{display:none}}
-.viewer #app [data-act=hEdit],.viewer #app [data-act=hNew],.viewer #app [data-act=sub],.viewer #bkdue,#gdb[hidden],.viewer:not(.vl) #pswitch{display:none!important}
+.viewer #app [data-act=hEdit],.viewer #app [data-act=hNew],.viewer #app [data-act=sub],.viewer #bkdue,#gdb[hidden],#gdb2[hidden],.viewer:not(.vl) #pswitch{display:none!important}
 </style></head><body>
 <div class="shell" id="shell">
 <aside class="menu-side"><div class="side-head"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="logo-text navtxt">FAMILIENFINANZEN</span><button id="navT" type="button" data-act="navT" title="Menü ein-/ausklappen" aria-label="Menü ein-/ausklappen"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg></button></div>
 <nav id="nav"></nav><div class="ver" id="ver"></div></aside>
-<div class="frame"><header class="top"><strong id="title"></strong><div class="pswitch" id="pswitch" role="group" aria-label="Ansicht"></div><button type="button" class="bkdue" id="bkdue" data-act="bkGo" hidden></button><span class="saved" id="saved" role="status"></span><button type="button" class="btn sm" id="gdb" data-act="gdBtn" hidden></button></header><div id="banner"></div><main id="app"></main></div>
+<div class="frame"><header class="top"><strong id="title"></strong><div class="pswitch" id="pswitch" role="group" aria-label="Ansicht"></div><button type="button" class="bkdue" id="bkdue" data-act="bkGo" hidden></button><span class="saved" id="saved" role="status"></span><button type="button" class="btn sm" id="gdb" data-act="gdBtn" hidden></button><button type="button" class="btn sm" id="gdb2" data-act="gdLogout" hidden>Abmelden</button></header><div id="banner"></div><main id="app"></main></div>
 </div><div id="toast" role="status"></div>
 <script>
 'use strict';
-const VERSION='V17',KEY='am13_data';
+const VERSION='V17.1',KEY='am13_data';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
@@ -200,7 +200,7 @@ const DEF_RULES=RULESET.flatMap(([cat,...n])=>n.map(needle=>({needle,cat})));
 function defaults(){return{v:2,rev:0,settings:{start:'2026-06-01',hibiscusUrl:'http://127.0.0.1:8765/umsaetze.json',hibiscusMap:{'1':'noris','2':'noris_spar'},btcAddress:'',btcAddress2:'',persons:{p1:'Person 1',p2:'Person 2'}},
  accounts:{noris:{name:'Norisbank Giro',opening:0,bank:null},noris_spar:{name:'Norisbank Zinskonto',opening:0,bank:null},paypal:{name:'PayPal',info:true}},
  tx:[],cats:DEF_CATS.map(c=>({...c})),rules:DEF_RULES.map(r=>({...r})),loans:[],crypto:[],lastImport:[],catsV:135,house:houseDefaults(),immo:{objs:[]}}}
-const GD_CID_DEFAULT='';
+const GD_CID_DEFAULT='78541663160-87fl9b9r4cqhovlr0nv99lhcs8kq77k6.apps.googleusercontent.com';
 const VIEWER=/[?&]handy(=|&|$)/.test(location.search);
 if(VIEWER)document.body.classList.add('viewer');
 const GD={file:'familienfinanzen.ffdata',scope:'https://www.googleapis.com/auth/drive.appdata',api:'https://www.googleapis.com',tok:null,exp:0,key:null,salt:null,iter:600000,busy:false,state:'',err:'',at:null,loaded:false};
@@ -227,32 +227,43 @@ async function gdSeal(obj){const iv=crypto.getRandomValues(new Uint8Array(12)),c
 async function gdOpen(text,pw){let x;try{x=JSON.parse(text)}catch(_){x=null}if(!x||x.format!=='familienfinanzen-drive')throw Error('Unbekannte Datei in Google Drive.');
  const salt=unb64(x.salt),key=await pkey(pw,salt,x.iter);let p;try{p=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(x.iv)},key,unb64(x.cipher))))}catch(_){throw Error('Passwort falsch.')}
  if(!p||!Array.isArray(p.tx))throw Error('Daten in Google Drive haben ein unbekanntes Format.');return{p,key,salt,iter:x.iter,saved:x.saved}}
+const gdIdb=(mode,fn)=>new Promise((res,rej)=>{const r=indexedDB.open('familienfinanzen',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>rej(r.error);
+ r.onsuccess=()=>{const d=r.result,t=d.transaction('k',mode),q=fn(t.objectStore('k'));t.oncomplete=()=>{d.close();res(q&&q.result)};t.onerror=()=>{d.close();rej(t.error)}}});
+const gdKeyGet=()=>gdIdb('readonly',s=>s.get('gd')).catch(()=>null);
+const gdKeySet=()=>gdIdb('readwrite',s=>s.put({key:GD.key,salt:b64(GD.salt),iter:GD.iter},'gd')).catch(()=>{});
+const gdKeyDel=()=>gdIdb('readwrite',s=>s.delete('gd')).catch(()=>{});
+async function gdOpenKey(text,k){let x;try{x=JSON.parse(text)}catch(_){x=null}if(!x||x.format!=='familienfinanzen-drive'||!k||x.salt!==k.salt)return null;
+ try{const p=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(x.iv)},k.key,unb64(x.cipher))));return Array.isArray(p.tx)?{p,key:k.key,salt:unb64(k.salt),iter:k.iter,saved:x.saved}:null}catch(_){return null}}
+const gdEmpty=()=>!db.tx.length&&!db.immo.objs.length&&!(db.house.items||[]).length&&!(db.house.fixes||[]).length;
 function gdMerge(p){const f=defaults();return Object.assign(f,p,{settings:Object.assign(f.settings,p.settings),accounts:Object.assign(f.accounts,p.accounts),house:Object.assign(houseDefaults(),p.house),immo:p.immo&&Array.isArray(p.immo.objs)?p.immo:{objs:[]}})}
 function askPw(title,twice){return new Promise(res=>{const d=document.createElement('dialog');d.className='dlg';
- d.innerHTML=`<h3>${esc(title)}</h3><label>Passwort</label><input type="password" id="gdPw1" autocomplete="${twice?'new-password':'current-password'}">${twice?'<label>Passwort wiederholen</label><input type="password" id="gdPw2" autocomplete="new-password">':''}<div class="msg" id="gdPwMsg"></div><div class="acts" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" value="">Abbrechen</button><button type="button" class="btn primary" value="ok">OK</button></div>`;
+ d.innerHTML=`<h3>${esc(title)}</h3><label>Passwort</label><input type="password" id="gdPw1" autocomplete="${twice?'new-password':'current-password'}">${twice?'<label>Passwort wiederholen</label><input type="password" id="gdPw2" autocomplete="new-password">':''}<label class="chk" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="gdKeep">Auf diesem Gerät merken</label><div class="msg" id="gdPwMsg"></div><div class="acts" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" value="">Abbrechen</button><button type="button" class="btn primary" value="ok">OK</button></div>`;
  document.body.append(d);let done=false;const end=v=>{if(done)return;done=true;d.close();d.remove();res(v)};
- const ok=()=>{const a=d.querySelector('#gdPw1').value;if(twice){if(a.length<10)return msg('gdPwMsg','<span class="neg">Mindestens 10 Zeichen.</span>');if(a!==d.querySelector('#gdPw2').value)return msg('gdPwMsg','<span class="neg">Passwörter stimmen nicht überein.</span>')}if(a)end(a)};
+ const ok=()=>{const a=d.querySelector('#gdPw1').value;if(twice){if(a.length<10)return msg('gdPwMsg','<span class="neg">Mindestens 10 Zeichen.</span>');if(a!==d.querySelector('#gdPw2').value)return msg('gdPwMsg','<span class="neg">Passwörter stimmen nicht überein.</span>')}if(a)end({pw:a,keep:d.querySelector('#gdKeep').checked})};
  d.addEventListener('click',e=>{const x=e.target.closest('button');if(x)x.value==='ok'?ok():end(null)});d.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ok()}});d.addEventListener('cancel',()=>end(null));d.showModal();d.querySelector('#gdPw1').focus()})}
 async function gdRun(fn,silent){if(GD.busy)return;GD.busy=true;if(!silent)GD.err='';gdUi();
  try{await fn()}catch(e){if(silent){if(GD.state!=='conflict')GD.state='pending'}else{GD.err=e.message;if(!VIEWER&&curTab()!=='data')alert(e.message)}}
  finally{GD.busy=false;if(VIEWER||(curTab()==='data'&&!typing()))render();else gdUi()}}
 async function gdConnect(){const f=await gdFind(),m=gdMeta();
- if(!f){const pw=await askPw('Passwort für Google Drive festlegen',true);if(!pw)return;GD.salt=crypto.getRandomValues(new Uint8Array(16));GD.iter=600000;GD.key=await pkey(pw,GD.salt,GD.iter);Object.assign(m,{fileId:null,rev:null});gdSetMeta(m);GD.state='';await gdPush(true);return}
- const pw=await askPw('Passwort für Google Drive');if(!pw)return;const r=await gdOpen(await gdDownload(f.id),pw),rr=+f.appProperties?.rev;
+ if(!f){const a=await askPw('Passwort für Google Drive festlegen',true);if(!a)return;GD.salt=crypto.getRandomValues(new Uint8Array(16));GD.iter=600000;GD.key=await pkey(a.pw,GD.salt,GD.iter);if(a.keep)await gdKeySet();Object.assign(m,{fileId:null,rev:null});gdSetMeta(m);GD.state='';await gdPush(true);return}
+ const t=await gdDownload(f.id),rr=+f.appProperties?.rev;let r=await gdOpenKey(t,await gdKeyGet());
+ if(!r){const a=await askPw('Passwort für Google Drive');if(!a)return;r=await gdOpen(t,a.pw);GD.key=r.key;GD.salt=r.salt;GD.iter=r.iter;if(a.keep)await gdKeySet()}
  GD.key=r.key;GD.salt=r.salt;GD.iter=r.iter;
  if(m.fileId===f.id&&m.rev===rr){GD.state='ok';if(m.dirty||db.rev!==rr)await gdPush(true);else toast('Google Drive verbunden');return}
- const c=await pick('Google Drive · Stand vom '+gdDt(r.saved),[['load','Stand aus Google Drive übernehmen (lokale Daten ersetzen)'],['up','Lokalen Stand hochladen (Drive-Stand ersetzen)']]);
+ const c=await pick('Google Drive · Stand vom '+gdDt(r.saved),[['load','Stand aus Google Drive übernehmen (lokale Daten ersetzen)'],...(gdEmpty()?[]:[['up','Lokalen Stand hochladen (Drive-Stand ersetzen)']])]);
  if(c==='load'){db=gdMerge(r.p);derived=null;readOnly=false;banner('');const next=JSON.stringify(db);localStorage.setItem(KEY,next);lastRaw=next;lastSaved=new Date();Object.assign(m,{fileId:f.id,rev:rr,at:r.saved,dirty:false});gdSetMeta(m);GD.state='ok';if(syncFixes()+syncImmo())persist();toast('Stand aus Google Drive übernommen')}
  else if(c==='up'){Object.assign(m,{fileId:f.id,rev:rr});gdSetMeta(m);GD.state='';await gdPush(true)}
  else GD.key=null}
 async function gdPush(manual){if(!GD.key)return gdConnect();const m=gdMeta(),f=await gdFind();
  if(f&&(f.id!==m.fileId||+f.appProperties?.rev!==m.rev)){GD.state='conflict';throw Error('Der Stand in Google Drive wurde woanders geändert. Unter Daten → Google Drive „Verbinden“ wählen und entscheiden.')}
+ if(f&&gdEmpty())throw Error('Dieses Gerät hat keine Daten – Hochladen gesperrt, damit Google Drive nicht überschrieben wird.');
  const rev=db.rev,r=await gdUpload(f?f.id:null,await gdSeal(db),rev),n=gdMeta();Object.assign(n,{fileId:r.id,rev,at:new Date().toISOString()});if(db.rev===rev)n.dirty=false;gdSetMeta(n);GD.state='ok';if(manual)toast('In Google Drive gespeichert')}
 let gdT=0;
 function gdQueue(){if(VIEWER)return;const m=gdMeta();if(!m.fileId)return;if(!m.dirty){m.dirty=true;gdSetMeta(m)}clearTimeout(gdT);
  if(GD.key&&GD.tok&&Date.now()<GD.exp&&GD.state!=='conflict')gdT=setTimeout(()=>gdRun(()=>gdPush(false),true),1500);gdUi()}
 function gdUi(){const b=$('gdb');if(!b)return;const m=gdMeta();
- if(VIEWER){b.hidden=!GD.loaded;b.textContent='Abmelden';b.dataset.act='gdLogout';return}
+ const b2=$('gdb2');if(b2)b2.hidden=!(VIEWER&&GD.loaded);
+ if(VIEWER){b.hidden=!GD.loaded;b.disabled=GD.busy;b.textContent=GD.busy?'Lädt …':'Aktualisieren';b.dataset.act='gdView';return}
  b.dataset.act='gdBtn';b.hidden=!m.fileId;b.disabled=GD.busy;
  b.textContent=GD.busy?'Drive …':GD.state==='conflict'?'Drive: Konflikt':m.dirty?'Drive hochladen':'Drive ✓ '+(m.at?new Date(m.at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'')}
 function gdCard(){const m=gdMeta(),u=location.protocol==='https:'?location.origin+location.pathname+'?handy':'';
@@ -264,7 +275,7 @@ function gdCard(){const m=gdMeta(),u=location.protocol==='https:'?location.origi
 const gdCache=()=>{try{const t=localStorage.getItem('am17_cache');return t?JSON.parse(t):null}catch(_){return null}};
 async function gdView(){const c=$('gdCid');if(c&&c.value.trim()){const m=gdMeta();m.cid=c.value.trim();gdSetMeta(m)}const f=await gdFind();if(!f)throw Error('In Google Drive liegen noch keine Daten.');
  const t=await gdDownload(f.id);try{localStorage.setItem('am17_cache',t)}catch(_){}await gdViewOpen(t)}
-async function gdViewOpen(t){const pw=await askPw('Passwort für Google Drive');if(!pw)return;const r=await gdOpen(t,pw);db=gdMerge(r.p);derived=null;syncFixes();syncImmo();GD.loaded=true;GD.at=r.saved;setTimeout(refreshBtc,0)}
+async function gdViewOpen(t){let r=await gdOpenKey(t,await gdKeyGet());if(!r){const a=await askPw('Passwort für Google Drive');if(!a)return;r=await gdOpen(t,a.pw);GD.key=r.key;GD.salt=r.salt;GD.iter=r.iter;if(a.keep)await gdKeySet()}db=gdMerge(r.p);derived=null;syncFixes();syncImmo();GD.loaded=true;GD.at=r.saved;setTimeout(refreshBtc,0)}
 function gdLoginView(){const c=gdCache();
  return`<h2>Familienfinanzen</h2><div class="card"><h3 style="margin-top:0">Anmelden</h3>${gdCid()?'':'<div class="row"><div><label>Google-Client-ID</label><input id="gdCid"></div></div>'}<div class="row"><div class="fix"><button class="btn primary" data-act="gdView">Mit Google laden</button></div>${c?`<div class="fix"><button class="btn" data-act="gdViewCache">Letzten Stand öffnen · ${gdDt(c.saved)}</button></div>`:''}</div><div class="msg" id="gdMsg">${GD.err?'<span class="neg">'+esc(GD.err)+'</span>':''}</div></div>`}
 function mTx(){const L=db.tx.filter(t=>t.acc!=='paypal'&&t.amt&&inView(t.acc)).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)).slice(0,100);
@@ -273,13 +284,16 @@ function gdViewerSetup(){TABS.splice(0,TABS.length,...TABS.filter(([k])=>['dashb
  VIEWS.house=()=>'<h2>Haus</h2>'+hOverview();
  VIEWS.immo=()=>{const L=imObjs();if(!L.length)return'<h2>Immobilien</h2>';const o=imCur();IMO=o.id;return`<h2>Immobilien</h2>${imObjTabs(L,o)}${imOverview(o)}`};
  VIEWS.transactions=mTx;for(const k of Object.keys(VIEWS)){const f=VIEWS[k];VIEWS[k]=()=>GD.loaded?f():gdLoginView()}}
+async function gdBoot(){const k=await gdKeyGet();if(!k)return;
+ if(VIEWER){const t=localStorage.getItem('am17_cache');const r=t&&await gdOpenKey(t,k);if(r){db=gdMerge(r.p);derived=null;syncFixes();syncImmo();GD.loaded=true;GD.at=r.saved;render();setTimeout(refreshBtc,0)}return}
+ if(gdMeta().fileId){GD.key=k.key;GD.salt=unb64(k.salt);GD.iter=k.iter;if(curTab()==='data'&&!typing())render();else gdUi()}}
 const GD_ACT={
  gdBtn:()=>{if(GD.state==='conflict')return go('data');gdRun(GD.key?()=>gdPush(true):gdConnect)},
  gdConnect:()=>gdRun(gdConnect),gdPush:()=>gdRun(()=>gdPush(true)),
  gdCidSave:()=>{const m=gdMeta();m.cid=$('gdCid').value.trim();gdSetMeta(m);toast('Client-ID gespeichert')},
- gdOff:()=>{if(!confirm('Google Drive auf diesem Gerät trennen? Die Datei in Google Drive bleibt erhalten.'))return;gdSetMeta({cid:gdMeta().cid});GD.key=null;GD.tok=null;GD.state='';GD.err='';render()},
+ gdOff:()=>{if(!confirm('Google Drive auf diesem Gerät trennen? Die Datei in Google Drive bleibt erhalten.'))return;gdSetMeta({cid:gdMeta().cid});gdKeyDel();GD.key=null;GD.tok=null;GD.state='';GD.err='';render()},
  gdView:()=>gdRun(gdView),gdViewCache:()=>gdRun(()=>{const t=localStorage.getItem('am17_cache');if(!t)throw Error('Kein gespeicherter Stand.');return gdViewOpen(t)}),
- gdLogout:()=>{try{localStorage.removeItem('am17_cache')}catch(_){}if(GD.tok&&window.google?.accounts?.oauth2?.revoke)google.accounts.oauth2.revoke(GD.tok,()=>{});GD.tok=null;GD.loaded=false;GD.at=null;GD.err='';db=defaults();derived=null;render()}};
+ gdLogout:()=>{try{localStorage.removeItem('am17_cache')}catch(_){}gdKeyDel();if(GD.tok&&window.google?.accounts?.oauth2?.revoke)google.accounts.oauth2.revoke(GD.tok,()=>{});GD.tok=null;GD.loaded=false;GD.at=null;GD.err='';db=defaults();derived=null;render()}};
 let db,readOnly=false,saveT=0,lastRaw=null,lastSaved=null;
 function banner(msg,err){$('banner').innerHTML=msg?`<div class="banner ${err?'err':''}">${esc(msg)}</div>`:'';savedState()}
 function load(){
@@ -1092,5 +1106,5 @@ function migrateV135(){if(readOnly||db.catsV>=135)return;
 function migrateV140(){if(readOnly||db.catsV>=140)return;
  if(!catOf('Bargeld')){const i=db.cats.findIndex(c=>c.name==='Sonstige Ausgaben');db.cats.splice(i<0?db.cats.length:i,0,{name:'Bargeld',kind:'expense',parent:''})}
  db.catsV=140;persist()}
-if(VIEWER){db=defaults();render()}else{db=load();migrateV134();migrateV135();migrateV140();if(!readOnly&&(syncFixes()+syncImmo()))persist();if(!readOnly){const n=dropPending();if(n){persist();saveNow();setTimeout(()=>toast(n+' doppelte Vormerkung'+(n>1?'en':'')+' entfernt'),300)}}render();refreshBtc();}
+if(VIEWER){db=defaults();render()}else{db=load();migrateV134();migrateV135();migrateV140();if(!readOnly&&(syncFixes()+syncImmo()))persist();if(!readOnly){const n=dropPending();if(n){persist();saveNow();setTimeout(()=>toast(n+' doppelte Vormerkung'+(n>1?'en':'')+' entfernt'),300)}}render();refreshBtc();}gdBoot();
 </script></body></html>
