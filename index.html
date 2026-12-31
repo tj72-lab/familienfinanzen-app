@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com; style-src 'unsafe-inline' https://accounts.google.com; img-src data:; frame-src https://accounts.google.com; connect-src https://mempool.space https://api.coingecko.com http://127.0.0.1:8765 https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com;">
-<title>Familienfinanzen V17.6</title>
+<title>Familienfinanzen V17.7</title>
 <style>
 :root{--nav1:#1b4a7a;--nav2:#143a62;--acc:#1f6fc5;--hov:#e6f0fb;--hovb:#9ec3ea;--ink:#1a1f26;--muted:#6b7684;--line:#e1e6ec;--gray:#f2f4f7;--danger:#c0392b;--bg:#dde3ea;--page:#f6f7f9;--bb:#d3dbe4;--field-h:32px;--btn-h:34px;
  --card:#fff;--pri:var(--acc);--neg:var(--ink);--pos:var(--ink);--r:12px}
@@ -164,7 +164,7 @@ tr.sum td{border-top:2px solid var(--ink);font-weight:700}tr.click{cursor:pointe
 </div><div id="toast" role="status"></div>
 <script>
 'use strict';
-const VERSION='V17.6',KEY='am13_data';
+const VERSION='V17.7',KEY='am13_data';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
@@ -766,8 +766,8 @@ function imCalc(o,today=todayISO()){const P=imPlan(o),nk=Math.round((o.kauf+o.st
   brutto:kp>0?nkalt*12/kp*100:null,faktor:nkalt>0?kp/(nkalt*12):null,netto:inv>0?noi*12/inv*100:null,ekr:ek>0?zuw/ek*100:null,ekrW:ek>0?(zuw+wz)/ek*100:null,til:(o.dl.sum||0)-rest}}
 function imProg(o,C){const y0=+todayISO().slice(0,4),g=o.prog||{},out=[];
  for(let i=1;i<=Math.min(40,Math.max(1,g.jahre||10));i++){const y=y0+i,fw=(1+(g.wert||0)/100)**i,fm=(1+(g.miete||0)/100)**i,fk=(1+(g.kosten||0)/100)**i;
-  const yr=C.P.ev.filter(e=>e.date.startsWith(y+'')),zins=yr.reduce((x,e)=>x+e.zins,0),til=yr.reduce((x,e)=>x+e.til,0),rest=imRestAt(o,C.P,y+'-12-31');
-  const nkalt=C.nkalt*12*fm,warm=nkalt+o.miete.nkvz*12*fk,bew=(C.uml+C.nu+C.weg+C.eig)*12*fk+C.aus*12*fm,cf=warm-bew-zins-til;
+  const yr=C.P.ev.filter(e=>e.date.startsWith(y+'')),zins=yr.reduce((x,e)=>x+e.zins,0),til=yr.reduce((x,e)=>x+e.til,0),sond=yr.reduce((x,e)=>x+(e.sonder||0),0),rest=imRestAt(o,C.P,y+'-12-31');
+  const nkalt=C.nkalt*12*fm,warm=nkalt+o.miete.nkvz*12*fk,bew=(C.uml+C.nu+C.weg+C.eig)*12*fk+C.aus*12*fm,cf=warm-bew-zins-til-sond;
   const st=(warm-(C.uml+C.nu)*12*fk-zins-C.afa)*(o.steuer.satz||0)/100,wert=C.wert*fw;out.push({y,wert,rest,ek:wert-rest,nkalt,cf,cfSt:cf-st})}return out}
 const imSign=a=>a==='miete'?1:-1;
 function imEntries(o){const bank=db.tx.filter(t=>t.im&&t.im.o===o.id).map(t=>({id:'tx:'+t.id,txId:t.id,date:t.date,area:t.im.area,kind:IM_AL[t.im.area],text:merchant(t),amt:imSign(t.im.area)*t.amt,source:'bank',st:'bank'}));
