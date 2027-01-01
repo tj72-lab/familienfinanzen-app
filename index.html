@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com; style-src 'unsafe-inline' https://accounts.google.com; img-src data:; frame-src https://accounts.google.com; connect-src https://mempool.space https://api.coingecko.com http://127.0.0.1:8765 https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com;">
-<title>Familienfinanzen V17.10</title>
+<title>Familienfinanzen V17.11</title>
 <style>
 :root{--nav1:#1b4a7a;--nav2:#143a62;--acc:#1f6fc5;--hov:#e6f0fb;--hovb:#9ec3ea;--ink:#1a1f26;--muted:#6b7684;--line:#e1e6ec;--gray:#f2f4f7;--danger:#c0392b;--bg:#dde3ea;--page:#f6f7f9;--bb:#d3dbe4;--field-h:32px;--btn-h:34px;
  --card:#fff;--pri:var(--acc);--neg:var(--ink);--pos:var(--ink);--r:12px}
@@ -164,7 +164,7 @@ tr.sum td{border-top:2px solid var(--ink);font-weight:700}tr.click{cursor:pointe
 </div><div id="toast" role="status"></div>
 <script>
 'use strict';
-const VERSION='V17.10',KEY='am13_data';
+const VERSION='V17.11',KEY='am13_data';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
@@ -277,7 +277,7 @@ async function gdConnect(){
  const t=await gdDownload(f.id);live();const rr=+f.appProperties?.rev;let r=await gdOpenKey(t,await gdKeyGet());live();
  if(!r){const a=await askPw('Passwort für Google Drive');live();if(!a)return;r=await gdOpen(t,a.pw);live();GD.key=r.key;GD.salt=r.salt;GD.iter=r.iter;if(a.keep)await gdKeySet()}
  GD.key=r.key;GD.salt=r.salt;GD.iter=r.iter;
- const rw=f.appProperties?.wid;if(m.fileId===f.id&&m.rev===rr&&(!m.wid||m.wid===rw)){GD.state='ok';if(m.dirty||db.rev!==rr)await gdPush(true);else toast('Google Drive verbunden');return}
+ const rw=f.appProperties?.wid;if(roWhy!=='corrupt'&&!gdEmpty()&&m.fileId===f.id&&m.rev===rr&&(!m.wid||m.wid===rw)){GD.state='ok';if(m.dirty||db.rev!==rr)await gdPush(true);else toast('Google Drive verbunden');return}
  live();const c=await pick('Google Drive · Stand vom '+gdDt(r.saved),[['load','Stand aus Google Drive übernehmen (lokale Daten ersetzen)'],...(gdEmpty()?[]:[['up','Lokalen Stand hochladen (Drive-Stand ersetzen)']])]);
  if(c==='load'){
   if(ep!==GD.ep){GD.key=null;live()}
@@ -288,12 +288,12 @@ async function gdConnect(){
  else GD.key=null}
 const gdLock=fn=>navigator.locks?.request?navigator.locks.request('ff-drive-push',fn):fn();
 const GD_RACE='Gleichzeitig hat ein anderes Gerät in Google Drive gespeichert. Dein Stand wurde nicht hochgeladen, er bleibt auf diesem Gerät. Unter Daten → Google Drive „Verbinden“ wählen und entscheiden.';
-async function gdPush(manual){if(!GD.key){if(!manual&&!gdMeta().fileId)return;return gdConnect()}return gdLock(()=>gdPushL(manual))}
+async function gdPush(manual){if(!GD.key){if(!manual&&!gdMeta().fileId)return;return gdConnect()}const ep=GD.ep;return gdLock(()=>gdPushL(manual,ep))}
 const gdStale=()=>{if(readOnly||(lastRaw!==null&&localStorage.getItem(KEY)!==lastRaw)){readOnly=true;banner('Daten wurden in einem anderen Fenster geändert. Bitte diese Seite neu laden (Speichern gesperrt).',true);throw Error('Dieses Fenster ist veraltet – nicht hochgeladen. Bitte Seite neu laden.')}};
 async function gdRevs(id,live=()=>{}){const L=[];let tk='';do{live();const j=await(await gdFetch(`${GD.api}/drive/v3/files/${encodeURIComponent(id)}/revisions?pageSize=1000&fields=nextPageToken,revisions(id)${tk?'&pageToken='+encodeURIComponent(tk):''}`)).json();L.push(...(j.revisions||[]));tk=j.nextPageToken||''}while(tk);return L}
-async function gdPushL(manual){
- const ep=GD.ep,live=()=>{if(ep!==GD.ep)throw Error('Google Drive wurde getrennt – Hochladen abgebrochen.')};
- gdStale();
+async function gdPushL(manual,ep0){
+ const ep=ep0??GD.ep,live=()=>{if(ep!==GD.ep||!GD.key)throw Error('Google Drive wurde getrennt – Hochladen abgebrochen.')};
+ live();gdStale();
  const m=gdMeta(),f=await gdFind();live();gdStale();
  if(f&&(f.id!==m.fileId||+f.appProperties?.rev!==m.rev||(m.wid&&f.appProperties?.wid!==m.wid))){GD.state='conflict';throw Error('Der Stand in Google Drive wurde woanders geändert. Unter Daten → Google Drive „Verbinden“ wählen und entscheiden.')}
  if(f&&gdEmpty())throw Error('Dieses Gerät hat keine Daten – Hochladen gesperrt, damit Google Drive nicht überschrieben wird.');
@@ -306,7 +306,7 @@ async function gdPushL(manual){
    let ok=false,lost=false,newer=i<L.length-1;try{const head=async()=>{live();const h=await gdFind();live();const m=i===L.length-1&&h&&h.headRevisionId===r.headRevisionId;if(!m)newer=true;return m};
     if(await head()){live();const t=await(await gdFetch(`${GD.api}/drive/v3/files/${encodeURIComponent(r.id)}/revisions/${encodeURIComponent(L[i-1].id)}?alt=media`)).text(),x=JSON.parse(t);
      if(x&&x.wid&&await head()&&ep===GD.ep){const u=await gdUpload(r.id,t,x.rev,x.wid);
-      const L2=await gdRevs(r.id,live),j=L2.findIndex(y=>y.id===u.headRevisionId);ok=j>0&&L2[j-1].id===r.headRevisionId;lost=!ok}}}catch(_){}
+      const L2=await gdRevs(r.id,live),j=L2.findIndex(y=>y.id===u.headRevisionId);ok=j>0&&L2[j-1].id===r.headRevisionId;lost=!ok;if(ok&&j<L2.length-1){ok=false;newer=true}}}}catch(_){}
    const go=' Unter Daten → Google Drive „Verbinden“ wählen und entscheiden.';
    throw Error('Gleichzeitig hat ein anderes Gerät in Google Drive gespeichert. '+(ok?'Sein Stand ist in Google Drive wiederhergestellt, dein Stand bleibt auf diesem Gerät.':newer&&!lost?'Aktuell in Google Drive ist ein neuerer Stand eines anderen Geräts; dein Stand bleibt auf diesem Gerät (und in den Drive-Versionen).':lost?'Beim Wiederherstellen hat ein weiteres Gerät gespeichert – alle Stände liegen in den Drive-Versionen, bitte prüfen.':'Dein Stand ist in Google Drive gespeichert, der Stand des anderen Geräts liegt in den Drive-Versionen (nicht automatisch wiederhergestellt).')+go)}
   if(i<L.length-1){GD.state='conflict';const n=gdMeta();Object.assign(n,{fileId:r.id,rev,wid,dirty:true});gdSetMeta(n);throw Error('Hochgeladen, aber in Google Drive gibt es schon einen neueren Stand eines anderen Geräts. Unter Daten → Google Drive „Verbinden“ wählen und entscheiden.')}}
@@ -487,7 +487,7 @@ function parseBitvavo(text){
  for(const k of ['Type','Currency','Amount','Transaction ID','Date','Status'])if(!h.includes(k))throw Error('Bitvavo-CSV: Spalte fehlt: '+k);
  return rows.map((r,i)=>{if(r.length!==h.length)throw Error('Abweichende Spaltenzahl in Zeile '+(i+2));const o=rowObj(r,h);if(!o['Transaction ID']||!validDate(o.Date))throw Error('Ungültige Zeile '+(i+2));
   const isN=v=>{const t=String(v??'').trim();const n=Number(t.replace(',','.'));return/^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/.test(t)&&Number.isFinite(n)&&!(n===0&&/[1-9]/.test(t.split(/[eE]/)[0]))};if(!isN(o.Amount))throw Error('Ungültige Menge in Zeile '+(i+2));
-  if(String(o.Type).trim().toLowerCase()==='buy'&&String(o.Status).trim().toLowerCase()==='completed'&&!(Math.abs(Number(String(o.Amount).trim().replace(',','.')))>0))throw Error('Ungültige Menge in Zeile '+(i+2));
+  if(String(o.Type).trim().toLowerCase()==='buy'&&String(o.Status).trim().toLowerCase()==='completed'&&!(Number(String(o.Amount).trim().replace(',','.'))>0))throw Error('Ungültige Menge in Zeile '+(i+2));
   for(const c of ['Quote Price','Received / Paid Amount','Fee amount'])if(String(o[c]??'').trim()!==''&&!isN(o[c]))throw Error('Ungültige Zahl ('+c+') in Zeile '+(i+2));const x={};for(const c of BITV_COLS)x[c]=String(o[c]??'').trim();return x})}
 function cryptoCalc(list=db.crypto){
  const R={btcB:0,eur:0,qty:0,cost:0,realized:0,eurIn:0,netFee:0,ign:0,unk:0,warn:[]};
@@ -1136,7 +1136,7 @@ const ACT={
   if(!Array.isArray(p.tx)||p.tx.some(t=>!t||typeof t.id!=='string'||!Number.isSafeInteger(t.amt)))throw Error('Sicherung hat ein unbekanntes Format (nur Sicherungen mit V12/V13-Datenstruktur).');
   try{gdCheck(p)}catch(e){throw Error(e.message.replace('Daten in Google Drive sind','Sicherung ist'))}
   if(!confirm('Alle lokalen Daten durch die Sicherung ersetzen?'))return;const old=db,f2=defaults();try{db=Object.assign(f2,p,{settings:Object.assign(f2.settings,p.settings),accounts:Object.assign(f2.accounts,p.accounts),house:Object.assign(houseDefaults(),p.house),immo:p.immo&&Array.isArray(p.immo.objs)?p.immo:{objs:[]}});derived=null;syncFixes();syncImmo();derived=null;render()}catch(e){db=old;derived=null;render();throw Error('Sicherung nicht lesbar – lokale Daten unverändert. ('+e.message+')')}readOnly=false;banner('');persist();if(!saveNow())throw Error('Sicherung konnte nicht gespeichert werden');render();msg('bkMsg','Wiederhergestellt.')}catch(e){msg('bkMsg','<span class="neg">Wiederherstellung fehlgeschlagen: '+esc(e.message)+'</span>')}},
- wipe:()=>{if(!confirm('Alle V13-Daten löschen? Ältere V11/V12-Daten bleiben unverändert.')||!confirm('V13-Daten wirklich endgültig löschen?'))return;readOnly=true;localStorage.removeItem(KEY);location.reload()}
+ wipe:()=>{if(!confirm('Alle V13-Daten löschen? Ältere V11/V12-Daten bleiben unverändert.')||!confirm('V13-Daten wirklich endgültig löschen?'))return;readOnly=true;clearTimeout(gdT);gdT=0;GD.ep=(GD.ep||0)+1;localStorage.removeItem(KEY);gdSetMeta({cid:gdMeta().cid});location.reload()}
 };
 const VIEW_BLOCK=new Set(['hEdit','hNew','hNone','fixEdit','fixDel','imDelE','imDel']);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&VIEWER&&VIEW_BLOCK.has(b.dataset.act))return;if(b&&ACT[b.dataset.act])ACT[b.dataset.act](b,e)});
